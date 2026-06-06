@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <title>Morning Flow</title>
+    
+    <!-- PWA Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0b0f1a">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+
+    <style>
+        :root {
+            --bg: #090d17;
+            --card-bg: rgba(22, 29, 47, 0.7);
+            --accent: #5d8cff;
+            --text-main: #f6f7fb;
+            --text-muted: #8f97ac;
+            --text-dim: #65708c;
+            --chip-bg: rgba(190, 97, 125, 0.15);
+            --chip-text: #f2a0b7;
+            --safe-top: env(safe-area-inset-top);
+            --safe-bottom: env(safe-area-inset-bottom);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            margin: 0;
+            background-color: var(--bg);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Layout Container */
+        .app-container {
+            flex: 1;
+            padding: calc(var(--safe-top) + 20px) 20px calc(var(--safe-bottom) + 20px);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            mask-image: linear-gradient(to bottom, black 90%, transparent 100%);
+        }
+
+        /* Top Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+        }
+
+        /* Timer & Title Section */
+        .hero-section { margin-bottom: 25px; }
+        .title { font-size: 32px; font-weight: 800; margin: 0; letter-spacing: -0.5px; }
+        .timer-display { 
+            font-size: 100px; 
+            font-weight: 800; 
+            letter-spacing: -4px; 
+            margin: 5px 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 24px;
+            padding: 24px;
+            margin-bottom: 16px;
+        }
+
+        .summary-text { font-size: 18px; line-height: 1.5; color: #dde2ef; margin-bottom: 16px; }
+        
+        .chip {
+            display: inline-block;
+            padding: 8px 16px;
+            background: var(--chip-bg);
+            border: 1px solid rgba(233, 128, 156, 0.3);
+            border-radius: 100px;
+            color: var(--chip-text);
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .section-title {
+            text-transform: uppercase;
+            font-size: 12px;
+            letter-spacing: 2px;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+            font-weight: 700;
+        }
+
+        .steps-list { margin: 0; padding: 0; list-style: none; }
+        .steps-list li {
+            position: relative;
+            padding-left: 35px;
+            margin-bottom: 18px;
+            font-size: 17px;
+            line-height: 1.4;
+            color: #dde2ef;
+        }
+        .steps-list li::before {
+            content: attr(data-index);
+            position: absolute;
+            left: 0;
+            color: var(--text-main);
+            font-weight: 800;
+        }
+
+        /* Fixed Bottom Controls */
+        .controls-area {
+            padding: 20px 25px calc(var(--safe-bottom) + 20px);
+            background: linear-gradient(to top, var(--bg) 80%, transparent);
+        }
+
+        .progress-container { margin-bottom: 25px; }
+        .time-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            font-variant-numeric: tabular-nums;
+        }
+        .progress-bg { height: 6px; background: rgba(255,255,255,0.1); border-radius: 10px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.3s ease; }
+
+        .btn-group {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 320px;
+            margin: 0 auto;
+        }
+
+        .btn {
+            background: rgba(255,255,255,0.05);
+            border: none;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        .btn:active { transform: scale(0.9); }
+        .btn-small { width: 54px; height: 54px; }
+        .btn-main { 
+            width: 80px; 
+            height: 80px; 
+            background: white; 
+            box-shadow: 0 10px 25px rgba(93, 140, 255, 0.3);
+        }
+        .btn-main svg { fill: var(--bg); }
+        .btn-small svg { fill: white; opacity: 0.8; }
+
+        /* Hide scrollbar */
+        .app-container::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div class="header">
+            <span id="phase">Warm-Up</span>
+            <span id="counter">1 / 8</span>
+        </div>
+
+        <div class="hero-section">
+            <h1 class="title" id="title">Root Stomp & Bounce</h1>
+            <div class="timer-display" id="timer">00:52</div>
+        </div>
+
+        <div class="card">
+            <div class="summary-text" id="summary">Stand barefoot. Bounce gently from both knees — heels barely leave the ground. Arms hang loose.</div>
+            <div class="chip" id="tag">Lymphatic Drainage</div>
+        </div>
+
+        <div class="card">
+            <div class="section-title">How to Perform</div>
+            <ul class="steps-list" id="steps">
+                <!-- Steps injected here -->
+            </ul>
+        </div>
+    </div>
+
+    <div class="controls-area">
+        <div class="progress-container">
+            <div class="time-labels">
+                <span id="current-total">00:06</span>
+                <span id="final-total">15:00</span>
+            </div>
+            <div class="progress-bg">
+                <div class="progress-fill" id="bar"></div>
+            </div>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn btn-small" id="prev">
+                <svg width="24" height="24" viewBox="0 0 24 24"><path d="M6 18V6h2v12H6zm3.5-6L18 6v12l-8.5-6z"/></svg>
+            </button>
+            <button class="btn btn-main" id="playPause">
+                <svg id="playIcon" width="32" height="32" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                <svg id="pauseIcon" class="hidden" width="32" height="32" viewBox="0 0 24 24" style="display:none;"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            </button>
+            <button class="btn btn-small" id="next">
+                <svg width="24" height="24" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+            </button>
+            <button class="btn btn-small" id="plus15">
+                <span style="color:white; font-weight:700; font-size:14px;">+15</span>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const routine = [
+            { phase: "Warm-Up", title: "Root Stomp & Bounce", duration: 90, tag: "Lymphatic Drainage", summary: "Stimulate lymph flow and ground the nervous system.", steps: ["Stand barefoot with knees soft.", "Bounce rhythmically from the heels.", "Keep jaw and shoulders loose.", "After 30s, add a gentle stomp."] },
+            { phase: "Spine", title: "Fascial Spirals", duration: 120, tag: "Fascia Maneuver", summary: "Wring out the connective tissue through the torso.", steps: ["Reach arms wide.", "Spiral the torso slowly left and right.", "Feel the stretch from feet to fingertips.", "Inhale to center, exhale to twist."] },
+            { phase: "Core", title: "Hypopressive Hold", duration: 120, tag: "Hypopressive", summary: "Deep core activation and rib cage expansion.", steps: ["Hands on thighs, slight hinge forward.", "Exhale all air out of lungs.", "Expand ribs without inhaling (False Inhale).", "Hold for 10 seconds, then recover."] },
+            { phase: "Kundalini", title: "Spinal Flex", duration: 120, tag: "Kundalini Energy", summary: "Move energy from the base to the crown.", steps: ["Sit in easy pose, hands on shins.", "Inhale chest forward, shoulders back.", "Exhale round the spine back.", "Keep the head level and eyes closed."] },
+            { phase: "Flow", title: "Cobra Wave", duration: 180, tag: "Energizing Flow", summary: "Connect breath to movement in a fluid wave.", steps: ["Child's pose to Downward Dog.", "Ripple forward to Plank.", "Lower to Cobra with heart open.", "Repeat the cycle rhythmically."] },
+            { phase: "Release", title: "Shoulder Shrugs", duration: 90, tag: "Kundalini", summary: "Release neck and shoulder tension.", steps: ["Inhale shrug shoulders to ears.", "Exhale drop them down heavily.", "Speed up the rhythm for 1 minute.", "Take a deep breath and hold at the top."] },
+            { phase: "Finish", title: "Breath of Joy", duration: 90, tag: "Vagal Tone", summary: "Brighten the mind for the day ahead.", steps: ["3 short inhales sweeping arms.", "1 big exhale folding forward.", "Keep it light and bouncy.", "End in still standing meditation."] },
+            { phase: "Seal", title: "Stillness", duration: 90, tag: "Integration", summary: "Absorb the practice in silence.", steps: ["Stand or sit perfectly still.", "Observe the buzz in the body.", "Set one intention for the day.", "Place hands over heart."] }
+        ];
+
+        let currentIdx = 0;
+        let timeLeft = routine[0].duration;
+        let isPlaying = false;
+        let timer = null;
+
+        const updateUI = () => {
+            const item = routine[currentIdx];
+            document.getElementById('phase').innerText = item.phase;
+            document.getElementById('counter').innerText = `${currentIdx + 1} / ${routine.length}`;
+            document.getElementById('title').innerText = item.title;
+            document.getElementById('tag').innerText = item.tag;
+            document.getElementById('summary').innerText = item.summary;
+            
+            const stepsUl = document.getElementById('steps');
+            stepsUl.innerHTML = '';
+            item.steps.forEach((s, i) => {
+                const li = document.createElement('li');
+                li.setAttribute('data-index', i + 1);
+                li.innerText = s;
+                stepsUl.appendChild(li);
+            });
+            updateTimerDisplay();
+        };
+
+        const updateTimerDisplay = () => {
+            const m = Math.floor(timeLeft / 60);
+            const s = timeLeft % 60;
+            document.getElementById('timer').innerText = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+            
+            const totalSecs = routine.reduce((acc, curr) => acc + curr.duration, 0);
+            const elapsed = routine.slice(0, currentIdx).reduce((acc, curr) => acc + curr.duration, 0) + (routine[currentIdx].duration - timeLeft);
+            const percent = (elapsed / totalSecs) * 100;
+            document.getElementById('bar').style.width = `${percent}%`;
+            document.getElementById('current-total').innerText = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`;
+            document.getElementById('final-total').innerText = `${Math.floor(totalSecs / 60)}:00`;
+        };
+
+        document.getElementById('playPause').onclick = () => {
+            isPlaying = !isPlaying;
+            document.getElementById('playIcon').style.display = isPlaying ? 'none' : 'block';
+            document.getElementById('pauseIcon').style.display = isPlaying ? 'block' : 'none';
+            if (isPlaying) {
+                timer = setInterval(() => {
+                    if (timeLeft > 0) {
+                        timeLeft--;
+                        updateTimerDisplay();
+                    } else if (currentIdx < routine.length - 1) {
+                        currentIdx++;
+                        timeLeft = routine[currentIdx].duration;
+                        updateUI();
+                    }
+                }, 1000);
+            } else {
+                clearInterval(timer);
+            }
+        };
+
+        document.getElementById('next').onclick = () => {
+            if (currentIdx < routine.length - 1) {
+                currentIdx++;
+                timeLeft = routine[currentIdx].duration;
+                updateUI();
+            }
+        };
+
+        document.getElementById('prev').onclick = () => {
+            if (currentIdx > 0) {
+                currentIdx--;
+                timeLeft = routine[currentIdx].duration;
+                updateUI();
+            }
+        };
+
+        document.getElementById('plus15').onclick = () => {
+            timeLeft = Math.max(0, timeLeft - 15);
+            updateTimerDisplay();
+        };
+
+        updateUI();
+
+        // Register Service Worker for PWA
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js');
+        }
+    </script>
+</body>
+</html>
